@@ -1469,3 +1469,20 @@ Checked on the published files:
 
 Status: NEEDS REAL-DEVICE TESTING (the Windows layout with real artwork on a PC; Data saver's
 data use on a phone on mobile data; Clear cache freeing real TDLib caches).
+
+## Old releases removed again; v0.15.0 is the first release (29 Nov 2026)
+
+On the user's request ("remove old release and their mentions, rename the final release as first
+release"), a one-off `workflow_dispatch` job (run 46245853451, success) did three things:
+- deleted v0.12.4, v0.13.0, v0.13.1, v0.13.2, v0.14.0 and v0.14.1 with their tags;
+- retitled v0.15.0 "YourStream v0.15.0 · First release";
+- replaced its notes with a first-release overview (`.github/release-notes.md`).
+
+The workflow was then removed.
+
+Checked: the only tag left is v0.15.0. It is the latest release, not a pre-release, and has 8
+assets. The tag stays v0.15.0: both apps compare their own version with the latest tag, so a
+different tag (e.g. v1.0.0) would offer every install an "update" to the same build.
+
+The README now covers the Windows app, Data saver and Clear cache. UI.md headings no longer name
+old versions. This log keeps its history of earlier releases as an engineering record.
