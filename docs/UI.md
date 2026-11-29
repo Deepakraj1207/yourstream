@@ -427,7 +427,7 @@ Based on Nuvio's floating bar source.
 - The hero carousel's auto-advance waits for the settled page, so it no longer stops halfway
   between two slides.
 
-## Title page like Nuvio's (0.12.1)
+## Title page like Nuvio's
 
 The add-on title page is a Nuvio detail page, filled from TMDB when its key is set
 (`TitleDetailsProvider`, implemented by `TmdbProvider.details`).
@@ -460,7 +460,7 @@ The add-on title page is a Nuvio detail page, filled from TMDB when its key is s
   `TitleStreamsCrashTest.titleOpenedByTmdbIdAsksAddonsWithItsImdbId`.
 
 
-## Haptic feedback (0.12.4)
+## Haptic feedback
 
 One helper decides how each kind of touch feels: `Haptic` and `rememberHaptics()` in
 `ui/core/Haptics.kt`. It plays through Compose's haptics, so the phone's own touch-feedback

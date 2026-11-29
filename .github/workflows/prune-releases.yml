@@ -1,0 +1,44 @@
+# One-off maintenance: delete every release (and its tag) except the one named in `keep`, then
+# give the kept release a new title and the notes in .github/release-notes.md.
+# Run by hand from the Actions tab; it refuses to run if `keep` is not an existing release.
+name: Prune old releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      keep:
+        description: Release tag to keep (all others are deleted, with their tags)
+        required: true
+        type: string
+      title:
+        description: New title for the kept release
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      KEEP: ${{ inputs.keep }}
+      TITLE: ${{ inputs.title }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the release to keep exists
+        run: gh release view "$KEEP" --json tagName --jq .tagName
+      - name: Delete every other release and its tag
+        run: |
+          gh release list --limit 200 --json tagName --jq '.[].tagName' | while read -r tag; do
+            if [ "$tag" != "$KEEP" ]; then
+              echo "Deleting $tag"
+              gh release delete "$tag" --yes --cleanup-tag
+            fi
+          done
+      - name: Retitle the kept release and replace its notes
+        run: gh release edit "$KEEP" --title "$TITLE" --notes-file .github/release-notes.md --latest
+      - name: Remaining releases
+        run: gh release list --limit 200
