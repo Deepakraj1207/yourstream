@@ -82,14 +82,18 @@ import kotlinx.coroutines.launch
  * white pill buttons. Every piece also has a manga form (inked panels, square corners).
  */
 
-/** How far page content starts from the window's left edge: the floating sidebar's room. */
+/** How far page content starts from the window's left edge: the navigation's room (a sidebar). */
 val LocalNavInset = staticCompositionLocalOf { 0.dp }
 
+/** Room the navigation takes at the top (the top bar) and at the bottom (the dock). */
+val LocalNavTop = staticCompositionLocalOf { 0.dp }
+val LocalNavBottom = staticCompositionLocalOf { 0.dp }
+
 /** A translucent panel over the page (Skia cannot blur what is behind, so a dark tint and a hairline). */
-fun Modifier.glass(shape: Shape): Modifier = composed {
+fun Modifier.glass(shape: Shape, alpha: Float = 0.78f): Modifier = composed {
     if (LocalMangaStyle.current) this.inkPanel(shape).clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
     else this.clip(shape)
-        .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f))
+        .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = alpha))
         .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f), shape)
 }
 
@@ -359,7 +363,7 @@ fun TitleHeader(
     val inset = LocalNavInset.current
     Box(Modifier.fillMaxWidth().height(height)) {
         Backdrop(backdrop, Modifier.fillMaxSize(), seed)
-        RoundButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack, Modifier.padding(start = inset + 16.dp, top = 20.dp))
+        RoundButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack, Modifier.padding(start = inset + 16.dp, top = 20.dp + LocalNavTop.current))
         Column(
             Modifier.align(Alignment.BottomStart).padding(start = inset + 16.dp, end = 40.dp, bottom = 24.dp).widthIn(max = 720.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

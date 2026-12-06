@@ -74,7 +74,7 @@ enum class SettingsSection(val label: String, val icon: ImageVector) {
  */
 @Composable
 fun SettingsScreen(graph: AppGraph, section: SettingsSection, onSection: (SettingsSection) -> Unit, mediaCount: Map<Long, Int>) {
-    Row(Modifier.fillMaxSize().padding(start = LocalNavInset.current + 16.dp, top = 36.dp)) {
+    Row(Modifier.fillMaxSize().padding(start = LocalNavInset.current + 16.dp, top = 36.dp + LocalNavTop.current)) {
         Column(Modifier.width(250.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             PageTitle("Settings", Modifier.padding(bottom = 18.dp, start = 8.dp))
             SettingsSection.entries.forEach { s -> SectionItem(s, s == section) { onSection(s) } }
@@ -88,7 +88,7 @@ fun SettingsScreen(graph: AppGraph, section: SettingsSection, onSection: (Settin
                 SettingsSection.CHATS -> ChatsScreen(graph.chats, graph.index, graph.indexer, mediaCount)
                 SettingsSection.ADDONS -> AddonsScreen(graph.addons)
                 else -> Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(end = 40.dp, bottom = 40.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(end = 40.dp, bottom = 40.dp + LocalNavBottom.current),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Heading(section.label, 26.sp, Modifier.padding(bottom = 4.dp))
@@ -160,6 +160,23 @@ private fun Appearance(graph: AppGraph) {
     Card {
         Toggle("Manga style", "Comic lettering, inked panels and screentones, like the Android app. Off: the classic black look.", settings.mangaStyle) { on -> graph.settings.update { it.copy(mangaStyle = on) } }
         Toggle("Dark theme", null, settings.darkTheme) { on -> graph.settings.update { it.copy(darkTheme = on) } }
+    }
+    Card {
+        Text("Navigation", fontWeight = FontWeight.SemiBold)
+        NavStyle.entries.forEach { st ->
+            val on = settings.navStyle == st.name
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { graph.settings.update { it.copy(navStyle = st.name) } }
+                    .padding(vertical = 8.dp).testTag("nav-style:${st.name}"),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                androidx.compose.material3.RadioButton(selected = on, onClick = null)
+                Column {
+                    Text(st.label, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
+                    Note(st.description)
+                }
+            }
+        }
     }
 }
 

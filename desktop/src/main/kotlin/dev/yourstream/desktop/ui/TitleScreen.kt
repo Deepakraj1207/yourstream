@@ -93,7 +93,7 @@ fun TitleScreen(t: LibraryTitle, posters: PosterService, resumeMs: (MediaRecord)
                 }
             }
         }
-        item(key = "end") { Spacer(Modifier.height(40.dp)) }
+        item(key = "end") { Spacer(Modifier.height(40.dp + LocalNavBottom.current)) }
     }
 }
 

@@ -76,7 +76,7 @@ fun SearchScreen(titles: List<LibraryTitle>, service: AddonService, posters: Pos
 
     LazyColumn(Modifier.fillMaxSize().testTag("search"), verticalArrangement = Arrangement.spacedBy(28.dp)) {
         item(key = "field") {
-            Column(Modifier.fillMaxWidth().padding(start = LocalNavInset.current + 16.dp, end = 40.dp, top = 36.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Column(Modifier.fillMaxWidth().padding(start = LocalNavInset.current + 16.dp, end = 40.dp, top = 36.dp + LocalNavTop.current), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 PageTitle("Search")
                 SearchField(query, { query = it }, "Search movies, series and your Telegram library", Modifier.widthIn(max = 760.dp).focusRequester(focus))
             }
@@ -117,7 +117,7 @@ fun SearchScreen(titles: List<LibraryTitle>, service: AddonService, posters: Pos
                 }
             }
         }
-        item(key = "end") { Spacer(Modifier.height(40.dp)) }
+        item(key = "end") { Spacer(Modifier.height(40.dp + LocalNavBottom.current)) }
     }
 }
 

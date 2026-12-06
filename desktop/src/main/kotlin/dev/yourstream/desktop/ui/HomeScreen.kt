@@ -130,7 +130,7 @@ fun HomeScreen(
                     }
                 }
             }
-            item(key = "end") { Spacer(Modifier.height(40.dp)) }
+            item(key = "end") { Spacer(Modifier.height(40.dp + LocalNavBottom.current)) }
         }
     }
 }

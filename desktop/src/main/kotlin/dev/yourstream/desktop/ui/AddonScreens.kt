@@ -101,7 +101,7 @@ fun AddonsScreen(service: AddonService) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { service.refresh() }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(end = 40.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(end = 40.dp, bottom = 40.dp + LocalNavBottom.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Heading("Add-ons", 26.sp)
             Text(
@@ -188,7 +188,7 @@ fun DiscoverScreen(
 
     val inset = LocalNavInset.current
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = inset + 16.dp, end = 40.dp, top = 28.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = inset + 16.dp, end = 40.dp, top = 28.dp + LocalNavTop.current, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (onBack != null) RoundButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
             PageTitle(catalog?.rowTitle() ?: "Discover", Modifier.weight(1f, fill = false))
             Box(Modifier.weight(1f))
@@ -201,7 +201,7 @@ fun DiscoverScreen(
             catalogs.isEmpty() && addons.isEmpty() -> Centered("No add-ons installed. Add one in Settings → Add-ons.")
             items.isEmpty() && loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             items.isEmpty() -> Centered(error ?: if (query.isNotBlank()) "Nothing found for \"$query\"" else "This catalog is empty.")
-            else -> LazyVerticalGrid(GridCells.Adaptive(168.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = inset + 16.dp, end = 40.dp, top = 12.dp, bottom = 40.dp), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
+            else -> LazyVerticalGrid(GridCells.Adaptive(168.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = inset + 16.dp, end = 40.dp, top = 12.dp, bottom = 40.dp + LocalNavBottom.current), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
                 items(items, key = { it.ref.provider.value + it.ref.id }) { item ->
                     CatalogItemCard(item, posters, libraryMatches(library, item.title, item.year, item.ref.type == CatalogType.SERIES).isNotEmpty()) { onOpen(item) }
                 }
@@ -353,7 +353,7 @@ fun CatalogTitleScreen(
         } else if (isSeries) item(key = "pick") {
             Text("Pick an episode to see its streams.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = LocalNavInset.current + 16.dp, top = 12.dp))
         }
-        item(key = "end") { Spacer(Modifier.height(40.dp)) }
+        item(key = "end") { Spacer(Modifier.height(40.dp + LocalNavBottom.current)) }
     }
 }
 

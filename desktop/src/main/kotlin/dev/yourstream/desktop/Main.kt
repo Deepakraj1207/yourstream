@@ -210,8 +210,11 @@ fun App(graph: AppGraph, fullscreen: Boolean, onFullscreen: (Boolean) -> Unit) {
         if (first != null) graph.warmer.warm(first.fileId, first.sizeBytes) else graph.warmer.stop()
     }
 
-    CompositionLocalProvider(dev.yourstream.desktop.ui.LocalNavInset provides 100.dp) {
-        Box(Modifier.fillMaxSize()) {
+    val navStyle = dev.yourstream.desktop.ui.NavStyle.entries.firstOrNull { it.name == settings.navStyle } ?: dev.yourstream.desktop.ui.NavStyle.SIDEBAR
+    dev.yourstream.desktop.ui.NavShell(
+        navStyle, Tab.entries.map { NavDestination(it.label, it.icon) }, Tab.entries.indexOf(tab), { i -> tab = Tab.entries[i]; pages = emptyList() },
+    ) {
+        run {
             when (page) {
                 is Page.Title -> TitleScreen(openTitle!!, graph.posters, resumeMs = { positionOf(graph, it) }, onBack = ::back) { item, queue -> play(openTitle, item, queue) }
                 is Page.Item -> CatalogTitleScreen(
@@ -231,12 +234,7 @@ fun App(graph: AppGraph, fullscreen: Boolean, onFullscreen: (Boolean) -> Unit) {
                     Tab.SETTINGS -> SettingsScreen(graph, settingsSection, { settingsSection = it }, mediaCount)
                 }
             }
-            SideBar(
-                Tab.entries.map { NavDestination(it.label, it.icon) }, Tab.entries.indexOf(tab),
-                { i -> tab = Tab.entries[i]; pages = emptyList() },
-                Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
-            )
-            Box(Modifier.align(Alignment.TopCenter).padding(start = 100.dp, end = 40.dp, top = 12.dp)) { dev.yourstream.desktop.ui.UpdateBanner(graph.updates) }
+            Box(Modifier.align(Alignment.TopCenter).padding(start = navStyle.start, end = 40.dp, top = 12.dp + navStyle.top)) { dev.yourstream.desktop.ui.UpdateBanner(graph.updates) }
         }
     }
 }

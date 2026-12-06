@@ -65,7 +65,7 @@ fun LibraryScreen(titles: List<LibraryTitle>, posters: PosterService, indexing: 
     val inset = LocalNavInset.current
     Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(start = inset + 16.dp, end = 40.dp, top = 36.dp, bottom = 12.dp),
+            Modifier.fillMaxWidth().padding(start = inset + 16.dp, end = 40.dp, top = 36.dp + LocalNavTop.current, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             PageTitle("Library")
@@ -82,7 +82,7 @@ fun LibraryScreen(titles: List<LibraryTitle>, posters: PosterService, indexing: 
             shown.isEmpty() -> EmptyNote("Nothing matches", "Nothing in your library matches \"$query\".")
             else -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(168.dp),
-                contentPadding = PaddingValues(start = inset + 16.dp, end = 40.dp, top = 12.dp, bottom = 40.dp),
+                contentPadding = PaddingValues(start = inset + 16.dp, end = 40.dp, top = 12.dp, bottom = 40.dp + LocalNavBottom.current),
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalArrangement = Arrangement.spacedBy(26.dp),
                 modifier = Modifier.fillMaxSize(),

@@ -48,6 +48,8 @@ import dev.yourstream.desktop.ui.HomeCache
 import dev.yourstream.desktop.ui.HomeScreen
 import dev.yourstream.desktop.ui.LocalNavInset
 import dev.yourstream.desktop.ui.NavDestination
+import dev.yourstream.desktop.ui.NavShell
+import dev.yourstream.desktop.ui.NavStyle
 import dev.yourstream.desktop.ui.SearchScreen
 import dev.yourstream.desktop.ui.SettingsScreen
 import dev.yourstream.desktop.ui.SettingsSection
@@ -197,21 +199,17 @@ class HomeAndSearchTest {
     }
 
     /** As in the app window: the theme, the page, the floating sidebar over it. */
+    private val destinations = listOf(NavDestination("Home", Icons.Default.Home), NavDestination("Search", Icons.Default.Search),
+        NavDestination("Library", Icons.Default.VideoLibrary), NavDestination("Settings", Icons.Default.Settings))
+
+    /** As in the app window: the theme, the page, the navigation over it (the app's own NavShell). */
     @Composable
-    private fun Shell(dark: Boolean = true, manga: Boolean = false, selected: Int = 0, content: @Composable () -> Unit) = YourStreamTheme(dark, manga) {
-        Surface(color = MaterialTheme.colorScheme.background) {
-            CompositionLocalProvider(LocalNavInset provides 100.dp) {
-                Box(Modifier.fillMaxSize()) {
-                    content()
-                    SideBar(
-                        listOf(NavDestination("Home", Icons.Default.Home), NavDestination("Search", Icons.Default.Search),
-                            NavDestination("Library", Icons.Default.VideoLibrary), NavDestination("Settings", Icons.Default.Settings)),
-                        selected, {}, Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
-                    )
-                }
+    private fun Shell(dark: Boolean = true, manga: Boolean = false, selected: Int = 0, style: NavStyle = NavStyle.SIDEBAR, onSelect: (Int) -> Unit = {}, content: @Composable () -> Unit) =
+        YourStreamTheme(dark, manga) {
+            Surface(color = MaterialTheme.colorScheme.background) {
+                NavShell(style, destinations, selected, onSelect) { content() }
             }
         }
-    }
 
     private fun DesktopComposeUiTest.save(name: String) {
         // Artwork is fetched and decoded in the background: give it a moment, then draw.
@@ -269,6 +267,24 @@ class HomeAndSearchTest {
                 onNodeWithText("View details").performClick()
                 assertEquals("Midnight Harbor", opened?.title)
             }
+        }
+    }
+
+    @Test
+    fun everyNavigationStyle() {
+        val s = service()
+        for (style in NavStyle.entries) for (manga in listOf(false, true)) runDesktopComposeUiTest(1440, 900) {
+            var picked = -1
+            setContent {
+                Shell(manga = manga, style = style, onSelect = { picked = it }) {
+                    HomeScreen(library, emptyMap(), s, posters, HomeCache(), indexing = false, {}, { _, _ -> }, {}, {}, {}, {})
+                }
+            }
+            waitUntil(timeoutMillis = 30_000) { onAllNodesWithText(if (manga) "MIDNIGHT HARBOR" else "Midnight Harbor").fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithTag("nav:Library").performClick()
+            assertEquals(2, picked, "${style.name}: a destination opens")
+            if (style != NavStyle.SIDEBAR) onNodeWithText(if (manga && style == NavStyle.SIDEBAR_LABELS) "YOURSTREAM" else "Library").assertExists()
+            save("nav-${style.name.lowercase()}" + if (manga) "-manga" else "")
         }
     }
 
