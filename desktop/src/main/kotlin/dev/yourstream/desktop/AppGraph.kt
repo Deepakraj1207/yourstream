@@ -122,6 +122,12 @@ class AppGraph(val build: BuildInfo = BuildInfo.load(), val dataDir: File = AppP
         }
     }
 
+    init {
+        // The add-ons' manifests (their names, catalogs, what they offer), read once at start
+        // rather than only when Settings → Add-ons is opened.
+        scope.launch { runCatching { addons.refresh() } }
+    }
+
     /** The caches on disk, measured and cleared in Settings → Storage (see DesktopStorage). */
     val storage = dev.yourstream.desktop.data.DesktopStorage(dataDir, files, posters, updates, { warmer.stop() }, logger)
 

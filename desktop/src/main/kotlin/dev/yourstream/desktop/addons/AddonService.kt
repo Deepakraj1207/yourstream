@@ -31,7 +31,7 @@ import kotlinx.coroutines.withContext
 
 /** An installed add-on: its link and, once it answered, what its manifest says. */
 data class Addon(val url: String, val info: CatalogProviderInfo? = null, val error: String? = null) {
-    val name: String get() = info?.name ?: url.removePrefix("https://").substringBefore('/')
+    val name: String get() = info?.name?.takeIf { it.isNotBlank() } ?: AddonService.placeholderName(url)
 }
 
 /** One add-on's answer for a title's streams (they arrive one add-on at a time). */
@@ -52,13 +52,18 @@ class AddonService(private val http: HttpClient, private val settings: SettingsS
     private val _addons = MutableStateFlow<List<Addon>>(emptyList())
     val addons: StateFlow<List<Addon>> = _addons.asStateFlow()
 
+    /** Each provider's manifest link (providers skip links that cannot be used, so positions do not match the settings). */
+    private var urlOf: Map<StremioCatalogProvider, String> = emptyMap()
+
     init { rebuild(settings.settings.value.addons) }
 
     @Synchronized
     private fun rebuild(urls: List<String>) {
-        providers = urls.mapNotNull { url ->
-            runCatching { StremioCatalogProvider(http, StremioAddonDefinition.custom(url, url.removePrefix("https://").substringBefore('/'))) }.getOrNull()
+        val made = urls.mapNotNull { url ->
+            runCatching { StremioCatalogProvider(http, StremioAddonDefinition.custom(url, placeholderName(url))) }.getOrNull()?.let { it to url }
         }
+        providers = made.map { it.first }
+        urlOf = made.toMap()
         manager = CatalogManager(providers, InMemoryCatalogCache(), Clock.System, logger)
         _addons.value = urls.map { u -> _addons.value.firstOrNull { it.url == u } ?: Addon(u) }
     }
@@ -67,16 +72,28 @@ class AddonService(private val http: HttpClient, private val settings: SettingsS
     suspend fun refresh() = withContext(Dispatchers.IO) {
         val current = providers
         val urls = settings.settings.value.addons
-        val results = current.mapIndexed { i, p -> i to p }.map { (i, p) ->
+        val links = urlOf
+        val results = current.map { p ->
             async {
+                val url = links[p] ?: return@async null
                 when (val r = p.describe()) {
-                    is AppResult.Ok -> Addon(urls[i], r.value)
-                    is AppResult.Err -> Addon(urls[i], null, r.error.message)
+                    is AppResult.Ok -> Addon(url, r.value)
+                    is AppResult.Err -> Addon(url, null, r.error.message)
                 }
             }
-        }.map { it.await() }
-        _addons.value = results
+        }.map { it.await() }.filterNotNull()
+        // In the settings' order; a link no provider could be made for keeps its place, with the reason.
+        _addons.value = urls.map { u -> results.firstOrNull { it.url == u } ?: Addon(u, null, "This link cannot be used as an add-on.") }
     }
+
+    /**
+     * An add-on's name as its manifest gives it ("Torrentio", "Cinemeta"): from the provider once
+     * it has read the manifest, else from the last refresh, else a placeholder from its link.
+     */
+    private fun nameOf(p: StremioCatalogProvider): String =
+        p.knownInfo?.name?.takeIf { it.isNotBlank() }
+            ?: _addons.value.firstOrNull { it.url == urlOf[p] }?.info?.name?.takeIf { it.isNotBlank() }
+            ?: p.displayName
 
     /** Installs the add-on at [link] (a …/manifest.json link, https or stremio://). */
     suspend fun install(link: String): AppResult<Addon> = withContext(Dispatchers.IO) { installHere(link) }
@@ -131,7 +148,7 @@ class AddonService(private val http: HttpClient, private val settings: SettingsS
     /** Every add-on asked side by side; results kept apart per add-on and type ("Cinemeta · Movies"). */
     suspend fun searchSections(query: String): List<dev.yourstream.catalog.core.SearchSection> = withContext(Dispatchers.IO) {
         // Named as the add-on's manifest names itself (the provider's own name is only a placeholder from its link).
-        val names = _addons.value.mapNotNull { a -> a.info?.provider?.value?.let { it to a.name } }.toMap()
+        val names = providers.associate { p -> p.id.value to nameOf(p) }
         manager.searchSections(query).sections.map { s -> s.copy(providerName = s.provider?.value?.let(names::get) ?: s.providerName) }
     }
 
@@ -139,14 +156,15 @@ class AddonService(private val http: HttpClient, private val settings: SettingsS
 
     /** Streams for a movie ("tt0111161") or an episode ("tt0903747:1:2"), one add-on at a time. */
     fun streams(type: CatalogType, id: String): Flow<StreamGroup> = channelFlow {
-        val names = _addons.value.associate { it.url to it.name }
-        val urls = settings.settings.value.addons
-        providers.forEachIndexed { i, p ->
+        providers.forEach { p ->
             launch {
-                if (!p.hasStreams() || !p.handles(type, id)) return@launch
-                val name = names[urls.getOrNull(i)] ?: p.displayName
+                if (!p.hasStreams() || !p.handles(type, id)) return@launch // reads the manifest when not known yet
+                val name = nameOf(p)
                 when (val r = p.streams(type, id)) {
-                    is AppResult.Ok -> send(StreamGroup(name, r.value))
+                    // Each stream carries the add-on's real name too (the player shows it as the source).
+                    is AppResult.Ok -> send(StreamGroup(name, r.value.map { st ->
+                        st.copy(addon = name, name = if (st.name == p.displayName) name else st.name)
+                    }))
                     is AppResult.Err -> send(StreamGroup(name, emptyList(), r.error.message))
                 }
             }
@@ -155,6 +173,10 @@ class AddonService(private val http: HttpClient, private val settings: SettingsS
 
     companion object {
         const val CINEMETA = "https://v3-cinemeta.strem.io/manifest.json"
+
+        /** Until its manifest is read: the add-on's host ("torrentio.strem.fun"), never "http:". */
+        fun placeholderName(url: String): String =
+            runCatching { java.net.URI(url.trim().replaceFirst("stremio://", "https://")).host }.getOrNull()?.removePrefix("www.")?.takeIf { it.isNotBlank() } ?: "Add-on"
 
         /** https://…/manifest.json (stremio:// becomes https://; http only on the local network), or null. */
         fun normalize(link: String): String? {

@@ -9,6 +9,7 @@ rows and streams), Nuvio-style screens and player, the manga style, and in-app u
 | Part | How |
 |---|---|
 | Sign in | Telegram's own login: phone number and code, two-step password, or a QR code scanned with Telegram on a phone. The session is stored by TDLib in the data folder. |
+| Window | Its size and whether it was maximised are remembered. Fullscreen (F, F11, double-click) is a borderless window over the monitor, like browsers and VLC, not Java's exclusive fullscreen: the Windows key, Alt+Tab or a notification no longer minimise the player. Leaving fullscreen or closing the player puts the window back exactly as it was (maximised stays maximised). |
 | Layout | Like the Android app's Nuvio-style screens, for a big window: a floating glass sidebar (Home, Search, Library, Settings), full-bleed artwork that fades into a black page, rows of rounded posters that lift on hover, white pill buttons. Esc goes back a page. |
 | Home | A hero carousel across the top (the first add-on catalog's titles with artwork, or your latest Telegram titles; the next slide every 8 s, arrows and dots), then rows: Continue watching, Recently added · Telegram, and each add-on catalog ("Popular · Movies") with arrows on hover and See all. Add-on titles you have on Telegram carry a "Telegram" badge, and the hero offers Play for them. |
 | Search | One big field: your Telegram titles as you type, then every add-on's results, one row per add-on and kind ("Cinemeta · Movies"). |
@@ -131,6 +132,8 @@ job, which also builds the installer):
   download is deleted and nothing is installed.
 * `DesktopStorageTest`: each cache measured; Clear cache empties them through their owners and
   keeps the session, index, settings and poster matches; one cache at a time; empty ones skipped.
+* `BorderlessFullscreenTest` (Windows CI only): a real window loses its caption, covers the monitor
+  without Java's exclusive fullscreen, and comes back to its exact rectangle, maximised included.
 * `SlimJarsTest`: the slimmed TDLib and icon jars keep what the app needs.
 * `StreamingBenchmark` (opt-in, `-Dbench=true`): time to first picture and seeks over a
   simulated slow Telegram download.

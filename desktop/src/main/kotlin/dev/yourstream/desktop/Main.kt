@@ -77,18 +77,47 @@ fun main() {
     val graph = AppGraph()
     Runtime.getRuntime().addShutdownHook(Thread { graph.close() })
     application {
-        val windowState = rememberWindowState(size = DpSize(1280.dp, 820.dp))
-        Window(onCloseRequest = { graph.close(); exitApplication() }, state = windowState, title = "YourStream", icon = appIcon,
+        // The window as it was left last time: size and maximised (not its place: screens change).
+        val start = graph.settings.settings.value
+        val windowState = rememberWindowState(
+            placement = if (start.windowMaximized) WindowPlacement.Maximized else WindowPlacement.Floating,
+            size = DpSize(start.windowWidth.coerceAtLeast(800).dp, start.windowHeight.coerceAtLeast(560).dp),
+        )
+        var borderless by remember { mutableStateOf(false) }      // Windows: BorderlessFullscreen
+        var beforeFullscreen by remember { mutableStateOf(WindowPlacement.Floating) }
+        Window(onCloseRequest = {
+            if (!borderless && windowState.placement != WindowPlacement.Fullscreen) {
+                val maximized = windowState.placement == WindowPlacement.Maximized
+                graph.settings.update { s ->
+                    if (maximized) s.copy(windowMaximized = true)
+                    else s.copy(windowMaximized = false, windowWidth = windowState.size.width.value.toInt(), windowHeight = windowState.size.height.value.toInt())
+                }
+            }
+            graph.close(); exitApplication()
+        }, state = windowState, title = "YourStream", icon = appIcon,
             // Player shortcuts work whatever has the focus (see PlayerKeys).
             onPreviewKeyEvent = { e ->
                 dev.yourstream.desktop.ui.PlayerKeys.handler?.invoke(e)
                     ?: (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && e.key == androidx.compose.ui.input.key.Key.Escape && NavKeys.back?.invoke() == true)
             }) {
             val settings by graph.settings.settings.collectAsState()
+            val fullscreen = borderless || windowState.placement == WindowPlacement.Fullscreen
             YourStreamTheme(settings.darkTheme, settings.mangaStyle) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    App(graph, fullscreen = windowState.placement == WindowPlacement.Fullscreen) { on ->
-                        windowState.placement = if (on) WindowPlacement.Fullscreen else WindowPlacement.Floating
+                    App(graph, fullscreen = fullscreen) { on ->
+                        when {
+                            on == fullscreen -> Unit // e.g. closing the player when not fullscreen: leave the window alone
+                            // Windows: borderless, never exclusive fullscreen (Windows minimises that on the Windows key).
+                            BorderlessFullscreen.supported -> if (on) {
+                                borderless = BorderlessFullscreen.enter(window)
+                                if (!borderless) { beforeFullscreen = windowState.placement; windowState.placement = WindowPlacement.Maximized }
+                            } else if (borderless) {
+                                BorderlessFullscreen.exit(window); borderless = false
+                            } else windowState.placement = beforeFullscreen
+                            on -> { beforeFullscreen = windowState.placement; windowState.placement = WindowPlacement.Fullscreen }
+                            // Back to what it was (maximised stays maximised), not always a floating window.
+                            else -> windowState.placement = beforeFullscreen
+                        }
                     }
                 }
             }

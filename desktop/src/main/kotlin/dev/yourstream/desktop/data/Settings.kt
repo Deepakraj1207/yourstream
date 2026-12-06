@@ -25,6 +25,10 @@ data class DesktopSettings(
     val addons: List<String> = listOf("https://v3-cinemeta.strem.io/manifest.json"),
     /** Data saver: the smallest version plays, less is downloaded ahead, nothing in advance (see DataSaver). */
     val dataSaver: Boolean = false,
+    /** The window as it was closed: size in dp when not maximised, and whether it was maximised. */
+    val windowWidth: Int = 1280,
+    val windowHeight: Int = 820,
+    val windowMaximized: Boolean = false,
 )
 
 /** settings.json in the data folder. Written whole (to a temporary file, then renamed). */

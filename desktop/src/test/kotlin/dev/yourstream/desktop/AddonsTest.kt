@@ -108,6 +108,27 @@ class AddonsTest {
     }
 
     @Test
+    fun streamsCarryTheAddonsOwnNameEvenBeforeAnyRefresh(): Unit = runBlocking {
+        // Installed in an earlier run: in the settings, but its manifest not read yet this run.
+        val settings = SettingsStore(File(tmp.newFolder(), "settings.json"))
+        settings.update { it.copy(addons = listOf("http://127.0.0.1:1/nothing/manifest.json", "${base()}/addon/manifest.json")) }
+        val s = AddonService(HttpClients.create(), settings, NoOpLogger)
+        val group = s.streams(CatalogType.MOVIE, "tt0000001").toList().single { it.streams.isNotEmpty() }
+        assertEquals("Test Add-on", group.addon, "the manifest's name, not the link's host")
+        assertTrue(group.streams.all { it.addon == "Test Add-on" }, "the player's source label too")
+        // The broken first link does not shift the names of the others.
+        s.refresh()
+        assertEquals(listOf("127.0.0.1", "Test Add-on"), s.addons.value.map { it.name }, s.addons.value.toString())
+    }
+
+    @Test
+    fun placeholderNamesComeFromTheHost() {
+        assertEquals("torrentio.strem.fun", AddonService.placeholderName("https://torrentio.strem.fun/manifest.json"))
+        assertEquals("192.168.1.5", AddonService.placeholderName("http://192.168.1.5:7000/manifest.json"))
+        assertEquals("example.com", AddonService.placeholderName("stremio://www.example.com/a/manifest.json"))
+    }
+
+    @Test
     fun installCatalogsDetailsAndStreams(): Unit = runBlocking {
         val s = service()
         val installed = assertIs<AppResult.Ok<*>>(s.install("${base()}/addon/manifest.json"))

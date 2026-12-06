@@ -1486,3 +1486,33 @@ different tag (e.g. v1.0.0) would offer every install an "update" to the same bu
 
 The README now covers the Windows app, Data saver and Clear cache. UI.md headings no longer name
 old versions. This log keeps its history of earlier releases as an engineering record.
+
+## Windows: window resizing, Windows key in fullscreen, add-on names (6 Dec 2026)
+
+User report: the window resizes by itself; pressing the Windows key while watching closes or
+minimises the app; add-on names are not right.
+
+* **Resizing.** Closing the player, or leaving fullscreen, always set the window to "floating". That
+  un-maximised a maximised window, back to 1280×820. Now nothing happens when the window is not
+  fullscreen, and leaving fullscreen restores the placement it had. The window's size and maximised
+  state are also kept between launches (`DesktopSettings.windowWidth/Height/Maximized`).
+* **Windows key.** Compose's `WindowPlacement.Fullscreen` uses Java's exclusive fullscreen on
+  Windows (Skiko's `PlatformOperations` calls `GraphicsDevice.setFullScreenWindow`, checked in
+  skiko-awt 0.150.2). Windows minimises an exclusive-fullscreen window when it loses focus.
+  `BorderlessFullscreen` (Win32 through vlcj's JNA) instead removes the caption and sizing border
+  and moves the window over its monitor. Leaving restores the style, the exact rectangle and the
+  maximised state. macOS and Linux keep Compose's fullscreen.
+* **Add-on names.** Two causes:
+  * Manifests were read only when Settings → Add-ons was opened, so stream groups, search rows and
+    the player's source showed placeholders from the link ("v3-cinemeta.strem.io", "http:").
+  * Names were looked up by position, which shifts when a link cannot be used.
+  * Fix: manifests are read at start, names come from each provider's manifest (`nameOf`), streams
+    carry that name, and placeholders are the host.
+* **Tests:**
+  * AddonsTest.streamsCarryTheAddonsOwnNameEvenBeforeAnyRefresh and placeholderNamesComeFromTheHost;
+  * BorderlessFullscreenTest, real window, Windows CI only.
+  * Desktop suite here: 52 tests, 2 skipped (the benchmark, and the Windows-only test).
+  * Found while testing: the new map of add-on links was first declared after the class's `init`
+    block, so its initialiser wiped it (Kotlin initialises in order). The new test caught it.
+* Status: NEEDS REAL-DEVICE TESTING (a Windows PC: Windows key, Alt+Tab and notifications in
+  fullscreen, a second monitor, the window restored after a restart).
