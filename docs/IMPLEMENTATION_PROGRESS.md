@@ -1516,3 +1516,20 @@ minimises the app; add-on names are not right.
     block, so its initialiser wiped it (Kotlin initialises in order). The new test caught it.
 * Status: NEEDS REAL-DEVICE TESTING (a Windows PC: Windows key, Alt+Tab and notifications in
   fullscreen, a second monitor, the window restored after a restart).
+
+## v0.15.1 release (6 Dec 2026)
+
+Released on the user's instruction ("Top bar as default, release v0.15.1"). Release run
+47621316000, at commit `be195a6` (`main` and `develop` identical).
+- Windows: the top bar is the default navigation (for installs that never chose one); the
+  borderless fullscreen, window size and add-on name fixes; the navigation styles.
+- Android: rebuilt, no app changes.
+
+Checked on the published files:
+- `releases/latest` is v0.15.1 (tag at `be195a6`), not a pre-release, with 8 assets.
+- The arm64 APK's SHA-256 (`f5d696da…fb21`) matches `SHA256SUMS.txt`. `aapt2` shows versionCode 37
+  and versionName 0.15.1. `apksigner` shows the pinned certificate (`35249306…07b2`).
+- `YourStream-v0.15.1-windows-x64.msi` is 145,100,971 bytes. Its SHA-256 in `SHA256SUMS-windows.txt`
+  (`9d815a95…6e75`) equals GitHub's digest of the file.
+
+Status: NEEDS REAL-DEVICE TESTING (the Windows key, Alt+Tab and notifications during a film).
