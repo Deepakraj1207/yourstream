@@ -30,7 +30,7 @@ data class DesktopSettings(
     val windowHeight: Int = 820,
     val windowMaximized: Boolean = false,
     /** Navigation style (Settings → Appearance), a NavStyle name. */
-    val navStyle: String = "SIDEBAR",
+    val navStyle: String = "TOP_BAR",
 )
 
 /** settings.json in the data folder. Written whole (to a temporary file, then renamed). */

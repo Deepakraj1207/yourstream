@@ -1,3 +1,15 @@
+## What's new in 0.15.1 (Windows)
+
+- **The player stays when you press the Windows key.** Fullscreen is now a borderless window over
+  the screen, like browsers and VLC use: the Windows key, Alt+Tab or a notification no longer
+  minimise or close the movie.
+- **The window keeps its size.** Closing a video or leaving fullscreen no longer shrinks a
+  maximised window; its size and maximised state are also remembered between launches.
+- **Add-ons show their real names** ("Cinemeta", "Torrentio") on streams, in search and in the
+  player, instead of their web address.
+- **Choose your navigation** in Settings → Appearance: Top bar (the new default), Floating
+  sidebar, Sidebar with names, or Bottom dock.
+
 ## YourStream: first release
 
 Your Telegram videos and the files on your device, as one private movie and series library, for

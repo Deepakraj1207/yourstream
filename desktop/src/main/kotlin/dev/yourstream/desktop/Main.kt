@@ -210,7 +210,7 @@ fun App(graph: AppGraph, fullscreen: Boolean, onFullscreen: (Boolean) -> Unit) {
         if (first != null) graph.warmer.warm(first.fileId, first.sizeBytes) else graph.warmer.stop()
     }
 
-    val navStyle = dev.yourstream.desktop.ui.NavStyle.entries.firstOrNull { it.name == settings.navStyle } ?: dev.yourstream.desktop.ui.NavStyle.SIDEBAR
+    val navStyle = dev.yourstream.desktop.ui.NavStyle.entries.firstOrNull { it.name == settings.navStyle } ?: dev.yourstream.desktop.ui.NavStyle.TOP_BAR
     dev.yourstream.desktop.ui.NavShell(
         navStyle, Tab.entries.map { NavDestination(it.label, it.icon) }, Tab.entries.indexOf(tab), { i -> tab = Tab.entries[i]; pages = emptyList() },
     ) {
